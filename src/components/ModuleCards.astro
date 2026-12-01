@@ -15,9 +15,15 @@ const dateFmt = new Intl.DateTimeFormat("zh-CN", {
 	timeZone: "Asia/Shanghai",
 });
 
+const GROUP_PATH: Record<string, string> = {
+	review: "/market/daily/",
+	weekly: "/market/weekly/",
+	"intraday-a": "/market/intraday-a/",
+	"intraday-us": "/market/intraday-us/",
+};
 const groupItems = groups.map((grp) => {
 	const list = posts.filter((p) => grp.matches(p.data.category, p.slug));
-	return { grp, count: list.length, latest: list[0] };
+	return { grp, path: GROUP_PATH[grp.key] ?? "/market/", count: list.length, latest: list[0] };
 });
 const otherItems = otherModules.map((mod) => {
 	const list = posts.filter((p) => mod.matches(p.data.category, p.slug));
@@ -35,8 +41,8 @@ const otherItems = otherModules.map((mod) => {
 
 	<div class="text-xl font-bold text-90 mb-3">股市研究 · 四个入口</div>
 	<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-		{groupItems.map(({ grp, count, latest }) => (
-			<a href={`/market/${grp.key}/`} class="card-base p-4 group transition hover:border-[var(--primary)] block" style="border: 1px solid transparent">
+		{groupItems.map(({ grp, path, count, latest }) => (
+			<a href={path} class="card-base p-4 group transition hover:border-[var(--primary)] block" style="border: 1px solid transparent">
 				<div class="flex items-center justify-between mb-2">
 					<span class="font-term text-sm module-accent tracking-wider">{grp.name}</span>
 					<span class="font-term text-xs text-30">{count} 篇</span>
