@@ -1,0 +1,43 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPostsList } from "../../utils/content-utils";
+import { getPostUrlBySlug } from "../../utils/url-utils";
+import { MODULES } from "../../constants/modules";
+
+const mod = MODULES.find((m) => m.key === "market")!;
+const group = mod.groups!.find((g) => g.key === "review")!;
+const posts = (await getSortedPostsList()).filter((p) => group.matches(p.data.category, p.slug));
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Shanghai" });
+const tabs = [
+  { key: "review", name: "每日复盘", href: "/market/daily/" },
+  { key: "weekly", name: "周复盘", href: "/market/weekly/" },
+  { key: "intraday-a", name: "盘中直击·A股", href: "/market/intraday-a/" },
+  { key: "intraday-us", name: "盘中直击·美股", href: "/market/intraday-us/" },
+];
+---
+<MainGridLayout title="每日复盘" description="正常交易日收盘后的A股复盘">
+  <div class="card-base p-6 md:p-9 mb-4" style={`--module-color:${mod.color}`}>
+    <div class="font-term text-sm module-accent mb-2"><a href="/market/" class="hover:underline">/market</a> / review</div>
+    <h1 class="text-3xl md:text-4xl font-bold text-90 mb-3">{group.name}</h1>
+    <p class="text-75 leading-7 mb-4">{group.blurb}</p>
+    <div class="flex flex-wrap gap-2 text-sm">
+      {tabs.map((t) => (
+        <a href={t.href} class:list={["px-3 py-1.5 rounded-full border transition", t.key==="review"?"border-[var(--module-color)] text-[var(--module-color)]":"border-[var(--line-divider)] hover:border-[var(--module-color)]"]}>{t.name}</a>
+      ))}
+      <span class="px-3 py-1.5 rounded-full bg-[var(--btn-regular-bg)] font-term">{posts.length} 篇</span>
+    </div>
+  </div>
+  <div class="card-base p-2 md:p-3 mb-4">
+    {posts.map((post) => (
+      <a href={getPostUrlBySlug(post.slug)} class="group flex flex-col md:flex-row md:items-center gap-1 md:gap-4 px-3 md:px-4 py-3 rounded-lg hover:bg-[var(--btn-plain-bg-hover)] transition">
+        <div class="font-term text-sm text-75 shrink-0 md:w-28">{dateFormat.format(post.data.published)}</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-90 font-bold group-hover:text-[var(--module-color)] transition truncate">{post.data.title}</div>
+          <div class="text-sm text-60 truncate">{post.data.description}</div>
+        </div>
+        <div class="font-term text-sm module-accent shrink-0 hidden md:block">阅读全文 →</div>
+      </a>
+    ))}
+    {posts.length===0 && <div class="p-6 text-75">这个板块还没有内容。</div>}
+  </div>
+</MainGridLayout>

@@ -2,7 +2,7 @@ export interface ModuleGroup {
 	key: string;
 	name: string;
 	blurb: string;
-	matches: (category: string | null | undefined) => boolean;
+	matches: (category: string | null | undefined, slug?: string) => boolean;
 }
 
 export interface BlogModule {
@@ -17,6 +17,11 @@ export interface BlogModule {
 	groups?: ModuleGroup[];
 }
 
+const isWeekly = (category: string | null | undefined, slug = "") =>
+	category === "周复盘" || (category === "股市研究" && slug.includes("weekly-review"));
+const isDailyReview = (category: string | null | undefined, slug = "") =>
+	category === "股市研究" && !slug.includes("weekly-review");
+
 export const MODULES: BlogModule[] = [
 	{
 		key: "market",
@@ -26,17 +31,24 @@ export const MODULES: BlogModule[] = [
 		color: "var(--module-market)",
 		blurb:
 			"记录 A 股每天发生了什么、为什么，以及研究框架的进展。只做市场观察与复盘，不展示具体标的、持仓与交易参数，不构成投资建议。",
-		chips: ["每日复盘", "盘中直击", "市场宽度", "风格观察", "研究进展"],
+		chips: ["每日复盘", "周复盘", "盘中直击·A股", "盘中直击·美股"],
 		matches: (category) =>
 			category === "股市研究" ||
+			category === "周复盘" ||
 			category === "盘中直击·A股" ||
 			category === "盘中直击·美股",
 		groups: [
 			{
 				key: "review",
 				name: "每日复盘",
-				blurb: "每个交易日收盘后一篇：指数、宽度、量能、行业全量与消息面。",
-				matches: (category) => category === "股市研究",
+				blurb: "正常交易日收盘后一篇：指数、宽度、量能、行业全量与消息面。",
+				matches: (category, slug = "") => isDailyReview(category, slug),
+			},
+			{
+				key: "weekly",
+				name: "周复盘",
+				blurb: "一段时间的增量总结：跨日对比指数、宽度、风格与行业链条变化。",
+				matches: (category, slug = "") => isWeekly(category, slug),
 			},
 			{
 				key: "intraday-a",
@@ -47,7 +59,7 @@ export const MODULES: BlogModule[] = [
 			{
 				key: "intraday-us",
 				name: "盘中直击 · 美股",
-				blurb: "极端行情动态跟踪·美股时段（北京时间晚间）：美债、美股与跨资产核对。",
+				blurb: "极端行情动态跟踪·美股时段：美股、美债与跨资产核对。",
 				matches: (category) => category === "盘中直击·美股",
 			},
 		],
@@ -101,4 +113,8 @@ export function getModuleByCategory(
 	category: string | null | undefined,
 ): BlogModule {
 	return MODULES.find((m) => m.matches(category)) ?? FALLBACK_MODULE;
+}
+
+export function getMarketGroups() {
+	return MODULES.find((m) => m.key === "market")?.groups ?? [];
 }

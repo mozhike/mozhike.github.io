@@ -9,15 +9,14 @@ interface Props {
 }
 
 const { module: mod } = Astro.props;
-const posts = (await getSortedPostsList()).filter((post) =>
-	mod.matches(post.data.category),
-);
-const sections = mod.groups
+const posts = (await getSortedPostsList()).filter((post) => mod.matches(post.data.category));
+const isMarket = mod.key === "market";
+const sections = isMarket && mod.groups
 	? mod.groups.map((g) => ({
 			key: g.key,
 			name: g.name,
 			blurb: g.blurb,
-			posts: posts.filter((p) => g.matches(p.data.category)),
+			posts: posts.filter((p) => g.matches(p.data.category, p.slug)),
 		}))
 	: [{ key: "all", name: "", blurb: "", posts }];
 
@@ -27,70 +26,65 @@ const dateFormat = new Intl.DateTimeFormat("zh-CN", {
 	day: "2-digit",
 	timeZone: "Asia/Shanghai",
 });
+const fmt = (d: Date) => dateFormat.format(d);
 ---
 
 <MainGridLayout title={mod.name} description={mod.blurb}>
 	<div class="card-base p-6 md:p-9 mb-4" style={`--module-color:${mod.color}`}>
-		<div class="font-term text-sm module-accent mb-2">
-			mozhike@blog:~$ cd {mod.path}
-		</div>
+		<div class="font-term text-sm module-accent mb-2">mozhike@blog:~$ cd {mod.path}</div>
 		<h1 class="text-3xl md:text-4xl font-bold text-90 mb-3">{mod.name}</h1>
 		<p class="text-75 leading-7 mb-4">{mod.blurb}</p>
 		<div class="flex flex-wrap gap-2 text-sm text-75">
-			{mod.chips.map((chip) => (
-				<span class="px-3 py-1 rounded-full bg-[var(--btn-regular-bg)]">{chip}</span>
-			))}
-			<span class="px-3 py-1 rounded-full bg-[var(--btn-regular-bg)] font-term">
-				{posts.length} 篇
-			</span>
+			{mod.chips.map((chip) => <span class="px-3 py-1 rounded-full bg-[var(--btn-regular-bg)]">{chip}</span>)}
+			<span class="px-3 py-1 rounded-full bg-[var(--btn-regular-bg)] font-term">{posts.length} 篇</span>
 		</div>
-	</div>
-
-	{sections.map((sec) => (
-		<>
-			{sec.name && (
-				<div
-					class="card-base p-5 md:p-6 mt-2 mb-4 border-l-[3px]"
-					style={`--module-color:${mod.color};border-left-color:${mod.color}`}
-				>
-					<div class="flex flex-wrap items-center gap-3">
-						<h2 class="text-xl md:text-2xl font-bold text-90">{sec.name}</h2>
-						<span class="px-3 py-1 rounded-full bg-[var(--btn-regular-bg)] text-sm text-75 font-term">
-							{sec.posts.length} 篇
-						</span>
-					</div>
-					<p class="text-75 leading-6 mt-2 text-sm">{sec.blurb}</p>
-				</div>
-			)}
-			<div class="flex flex-col gap-4">
-				{sec.posts.map((post, i) => (
-					<a
-						href={getPostUrlBySlug(post.slug)}
-						class="card-base p-6 md:p-7 group transition hover:border-[var(--module-color)] border-l-[3px] onload-animation"
-						style={`--module-color:${mod.color};border-left-color:${mod.color};animation-delay: calc(var(--content-delay) + ${i * 40}ms)`}
-					>
-						<div class="flex flex-wrap items-center gap-3 text-sm text-75 mb-2 font-term">
-							<time datetime={post.data.published.toISOString()}>
-								{dateFormat.format(post.data.published)}
-							</time>
-							<span class="opacity-40">·</span>
-							<span class="module-accent">/{mod.short}</span>
-						</div>
-						<h2 class="text-2xl font-bold text-90 mb-2 transition group-hover:text-[var(--module-color)]">
-							{post.data.title}
-						</h2>
-						<p class="text-75 leading-7 line-clamp-2">{post.data.description}</p>
-						<div class="mt-3 text-sm module-accent font-term">阅读全文 →</div>
+		{isMarket && (
+			<div class="mt-4 flex flex-wrap gap-2 text-sm">
+				{sections.map((s) => (
+					<a href={`#${s.key}`} class="px-3 py-1.5 rounded-full border border-[var(--line-divider)] hover:border-[var(--module-color)] hover:text-[var(--module-color)] transition">
+						{s.name} <span class="font-term opacity-70">{s.posts.length}</span>
 					</a>
 				))}
 			</div>
-			{sec.name && sec.posts.length === 0 && (
-				<div class="card-base p-8 text-75">这个板块还没有内容。</div>
+		)}
+	</div>
+
+	{sections.map((sec) => (
+		<section id={sec.key} class="scroll-mt-24">
+			{sec.name && (
+				<div class="card-base p-5 md:p-6 mt-2 mb-4 border-l-[3px]" style={`--module-color:${mod.color};border-left-color:${mod.color}`}>
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<div>
+							<h2 class="text-xl md:text-2xl font-bold text-90">{sec.name}</h2>
+							<p class="text-75 leading-6 mt-1 text-sm">{sec.blurb}</p>
+						</div>
+						<span class="px-3 py-1 rounded-full bg-[var(--btn-regular-bg)] text-sm text-75 font-term">{sec.posts.length} 篇</span>
+					</div>
+				</div>
 			)}
-		</>
+
+			{sec.posts.length > 0 ? (
+				<div class="card-base p-2 md:p-3 mb-4">
+					{sec.posts.map((post, i) => (
+						<a
+							href={getPostUrlBySlug(post.slug)}
+							class="group flex flex-col md:flex-row md:items-center gap-1 md:gap-4 px-3 md:px-4 py-3 rounded-lg hover:bg-[var(--btn-plain-bg-hover)] transition onload-animation"
+							style={`animation-delay: calc(var(--content-delay) + ${Math.min(i, 12) * 30}ms)`}
+						>
+							<div class="font-term text-sm text-75 shrink-0 md:w-28">{fmt(post.data.published)}</div>
+							<div class="flex-1 min-w-0">
+								<div class="text-90 font-bold group-hover:text-[var(--module-color)] transition truncate">{post.data.title}</div>
+								<div class="text-sm text-60 truncate">{post.data.description}</div>
+							</div>
+							<div class="font-term text-sm module-accent shrink-0 hidden md:block">阅读全文 →</div>
+						</a>
+					))}
+				</div>
+			) : (
+				<div class="card-base p-8 text-75 mb-4">这个板块还没有内容。</div>
+			)}
+		</section>
 	))}
 
-	{posts.length === 0 && (
-		<div class="card-base p-8 text-75">这个栏目还没有内容。</div>
-	)}
+	{posts.length === 0 && <div class="card-base p-8 text-75">这个栏目还没有内容。</div>}
 </MainGridLayout>
