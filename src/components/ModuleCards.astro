@@ -1,19 +1,10 @@
 ---
 import { MODULES, getMarketGroups } from "../constants/modules";
-import { getPostUrlBySlug } from "../utils/url-utils";
 import { getSortedPostsList } from "../utils/content-utils";
 
 const posts = await getSortedPostsList();
-const market = MODULES.find((m) => m.key === "market")!;
 const groups = getMarketGroups();
 const otherModules = MODULES.filter((m) => m.key !== "market");
-
-const dateFmt = new Intl.DateTimeFormat("zh-CN", {
-	year: "numeric",
-	month: "2-digit",
-	day: "2-digit",
-	timeZone: "Asia/Shanghai",
-});
 
 const GROUP_PATH: Record<string, string> = {
 	review: "/market/daily/",
@@ -21,53 +12,71 @@ const GROUP_PATH: Record<string, string> = {
 	"intraday-a": "/market/intraday-a/",
 	"intraday-us": "/market/intraday-us/",
 };
+const GROUP_COLOR: Record<string, string> = {
+	review: "var(--module-market)",
+	weekly: "var(--module-system)",
+	"intraday-a": "var(--module-lab)",
+	"intraday-us": "var(--module-notes)",
+};
+const dateFmt = new Intl.DateTimeFormat("zh-CN", {
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+	timeZone: "Asia/Shanghai",
+});
+
 const groupItems = groups.map((grp) => {
 	const list = posts.filter((p) => grp.matches(p.data.category, p.slug));
-	return { grp, path: GROUP_PATH[grp.key] ?? "/market/", count: list.length, latest: list[0] };
+	return {
+		grp,
+		path: GROUP_PATH[grp.key] ?? "/market/",
+		color: GROUP_COLOR[grp.key] ?? "var(--primary)",
+		count: list.length,
+		latest: list[0],
+	};
 });
 const otherItems = otherModules.map((mod) => {
 	const list = posts.filter((p) => mod.matches(p.data.category, p.slug));
-	return { mod, count: list.length, latest: list[0] };
+	return { mod, count: list.length };
 });
 ---
 
-<div class="mb-4">
-	<div class="card-base p-5 md:p-6 mb-4">
-		<div class="font-term text-sm module-accent">mozhike@blog:~$ cat ./README.md</div>
-		<div class="text-75 text-sm mt-2 leading-relaxed">
-			股市研究按 <b>每日复盘 / 周复盘 / 盘中直击·A股 / 盘中直击·美股</b> 分好，点下方入口直接看对应栏目，不用逐日翻日期。其余三个栏目并行。
-		</div>
+<div class="mb-8">
+	<div class="mb-8">
+		<div class="font-term text-xs text-50 tracking-[0.2em] mb-3">MARKET RESEARCH / 股市研究</div>
+		<h1 class="text-3xl md:text-4xl font-bold text-90 mb-3 leading-tight">记录市场，也记录判断如何被修正</h1>
+		<p class="text-75 leading-relaxed max-w-2xl">
+			按性质分成四类：正常交易日的复盘、一段时间的总结、极端行情的盘中跟踪。点下方入口直达栏目，不必逐日翻日期。
+		</p>
 	</div>
 
-	<div class="text-xl font-bold text-90 mb-3">股市研究 · 四个入口</div>
-	<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-		{groupItems.map(({ grp, path, count, latest }) => (
-			<a href={path} class="card-base p-4 group transition hover:border-[var(--primary)] block" style="border: 1px solid transparent">
-				<div class="flex items-center justify-between mb-2">
-					<span class="font-term text-sm module-accent tracking-wider">{grp.name}</span>
+	<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+		{groupItems.map(({ grp, path, color, count, latest }) => (
+			<a href={path} class="card-base p-5 group hover:-translate-y-0.5 transition" style={`--module-color:${color}`}>
+				<div class="flex items-start justify-between mb-4">
+					<span class="inline-block w-1 h-9 rounded-full module-bar"></span>
 					<span class="font-term text-xs text-30">{count} 篇</span>
 				</div>
-				<div class="text-sm text-50 mb-2">{grp.blurb}</div>
-				{latest ? (
-					<div class="text-sm text-75 truncate group-hover:text-[var(--primary)] transition">最新 · {latest.data.title}</div>
-				) : (
-					<div class="text-sm text-30">暂无内容</div>
-				)}
-				<div class="font-term text-xs text-30 mt-2">{latest ? dateFmt.format(latest.data.published) : "—"} · 进入栏目 →</div>
+				<div class="text-xl font-bold text-90 mb-2 group-hover:text-[var(--module-color)] transition">{grp.name}</div>
+				<div class="text-sm text-50 leading-relaxed mb-4 min-h-[2.5rem]">{grp.blurb}</div>
+				<div class="border-t border-black/5 dark:border-white/10 pt-3">
+					<div class="font-term text-xs text-30 mb-1">最新一篇</div>
+					{latest ? (
+						<div class="text-sm text-75 truncate group-hover:text-[var(--primary)] transition">{latest.data.title}</div>
+					) : (
+						<div class="text-sm text-30">暂无内容</div>
+					)}
+					<div class="font-term text-xs module-accent mt-2">{latest ? dateFmt.format(latest.data.published) : "—"} · 进入栏目 →</div>
+				</div>
 			</a>
 		))}
 	</div>
 
-	<div class="text-xl font-bold text-90 mb-3">其他栏目</div>
-	<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-		{otherItems.map(({ mod, count, latest }) => (
-			<a href={mod.path} class="card-base p-4 group transition hover:border-[var(--module-color)] block" style={`--module-color:${mod.color};border:1px solid transparent`}>
-				<div class="flex items-center justify-between mb-2">
-					<span class="font-term text-sm module-accent tracking-wider">{mod.short.toUpperCase()}</span>
-					<span class="font-term text-xs text-30">{count} 篇</span>
-				</div>
-				<div class="text-lg font-bold text-90 mb-1 group-hover:text-[var(--module-color)] transition">{mod.name}</div>
-				<div class="text-sm text-50 truncate">{latest ? latest.data.title : "暂无内容"}</div>
+	<div class="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+		<span class="font-term text-xs text-50 tracking-[0.2em]">OTHER / 其他栏目</span>
+		{otherItems.map(({ mod, count }) => (
+			<a href={mod.path} class="link-lg text-75 hover:text-[var(--module-color)] transition" style={`--module-color:${mod.color}`}>
+				{mod.name} <span class="font-term text-xs text-30">({count})</span>
 			</a>
 		))}
 	</div>
