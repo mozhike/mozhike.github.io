@@ -118,3 +118,8 @@ export function getModuleByCategory(
 export function getMarketGroups() {
 	return MODULES.find((m) => m.key === "market")?.groups ?? [];
 }
+
+export function getPostGroup(category: string | null | undefined, slug = "") {
+	const market = MODULES.find((m) => m.key === "market")!;
+	return market.groups!.find((g) => g.matches(category, slug));
+}
